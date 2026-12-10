@@ -1209,6 +1209,8 @@ class ConversationConfig(BaseModel):
     ambient_noise: Optional[bool] = False
     call_terminate: Optional[int] = 90
     use_fillers: Optional[bool] = False
+    # The LLM may tag tone ([pause], [empathetic]) and amounts/IDs get spoken forms; calls only, off by default
+    expressive_delivery: Optional[bool] = False
     trigger_user_online_message_after: Optional[int] = 10
     check_user_online_message: Optional[Union[str, Dict[str, str]]] = "Hey, are you still there"
     check_if_user_online: Optional[bool] = True

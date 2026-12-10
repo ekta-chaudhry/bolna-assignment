@@ -77,6 +77,13 @@ from bolna.helpers.function_calling_helpers import (
     validate_outbound_url,
 )
 from bolna.helpers.prompt_transcript import with_prompt_transcript
+from bolna.helpers.delivery import (
+    Delivery,
+    DeliveryFilter,
+    Piece,
+    strip_tags,
+    with_delivery_instructions,
+)
 from bolna.helpers.language_lock import (
     language_lock_note,
     language_locked,
@@ -959,6 +966,10 @@ class TaskManager(BaseManager):
 
                 self.use_fillers = (
                     self.conversation_config.get("use_fillers", False) and not self.turn_based_conversation
+                )
+                # Tone tags from the LLM become delivery notes for the voice; live calls only.
+                self.expressive_delivery = (
+                    self.conversation_config.get("expressive_delivery", False) and not self.turn_based_conversation
                 )
                 self.use_llm_to_determine_hangup = self.conversation_config.get("hangup_after_LLMCall", False)
                 self.check_for_completion_prompt = None
@@ -4684,6 +4695,22 @@ class TaskManager(BaseManager):
 
         self.execute_function_call_task = None
 
+    async def _speak_delivery_pieces(self, next_step, pieces, should_bypass_synth, meta_info):
+        """Send each clean piece to the voice with its delivery note.
+
+        end_of_llm_stream rides on the last piece only. The note is removed from meta_info afterwards
+        so nothing said later in the turn (a goodbye, a filler) inherits this reply's tone.
+        """
+        end_of_stream = meta_info.pop("end_of_llm_stream", False)
+        if end_of_stream and not pieces:
+            pieces = [Piece("", Delivery())]  # still close the turn, as an empty last chunk does today
+        for index, piece in enumerate(pieces):
+            if end_of_stream and index == len(pieces) - 1:
+                meta_info["end_of_llm_stream"] = True
+            meta_info["delivery"] = dataclasses.asdict(piece.delivery)
+            await self._handle_llm_output(next_step, piece.text, should_bypass_synth, meta_info)
+        meta_info.pop("delivery", None)
+
     def __store_into_history(
         self,
         meta_info,
@@ -4926,6 +4953,12 @@ class TaskManager(BaseManager):
         if self.language_lock_reminder_due():
             llm_messages = with_language_lock_reminder(llm_messages, self.language)
 
+        # Only this call is told about tone tags, so only this loop can receive them, and it removes them.
+        delivery_filter = None
+        if getattr(self, "expressive_delivery", False) and synthesize and self.stream:
+            delivery_filter = DeliveryFilter()
+            llm_messages = with_delivery_instructions(llm_messages)
+
         try:
             # The transcript goes to the LLM only: `messages` is written back into history below.
             async for llm_message in self.tools["llm_agent"].generate(
@@ -5165,6 +5198,8 @@ class TaskManager(BaseManager):
                             self.llm_latencies.turn_latencies.append(fc_latency_dict)
                     else:
                         textual_response = None
+                    if textual_response and delivery_filter is not None:
+                        textual_response = strip_tags(textual_response)
                     if textual_response:  # intentionally omitting tool_calls, which will be filled later if the tool_call flow completed (requirement from OpenAI)
                         self.__store_into_history(
                             meta_info,
@@ -5217,7 +5252,12 @@ class TaskManager(BaseManager):
                     else:
                         self.llm_latencies.turn_latencies.append(latency_dict)
 
-                llm_response += " " + data
+                if delivery_filter is None:
+                    llm_response += " " + data
+                else:
+                    # History gets the clean text; the pieces keep the delivery notes for the voice.
+                    pieces = delivery_filter.feed(" " + data, final=bool(end_of_llm_stream))
+                    llm_response += "".join(piece.text for piece in pieces)
 
                 logger.info(f"Got a response from LLM {llm_response}")
                 if end_of_llm_stream:
@@ -5255,7 +5295,10 @@ class TaskManager(BaseManager):
                             self._stage_assistant_history(meta_info, filler_message)
                             self.conversation_history.sync_interim(messages)
 
-                    await self._handle_llm_output(next_step, text_chunk, should_bypass_synth, meta_info)
+                    if delivery_filter is None:
+                        await self._handle_llm_output(next_step, text_chunk, should_bypass_synth, meta_info)
+                    else:
+                        await self._speak_delivery_pieces(next_step, pieces, should_bypass_synth, meta_info)
         except BolnaComponentError:
             raise
         except Exception as e:

@@ -53,6 +53,15 @@ Takeaway: our "LLM tags intent, code renders per provider" design matches where 
   - Bug caught by a test: `groups[-2] += groups.pop()` resolves the index before `pop()` runs, so it overwrote the first group. Split into two statements.
   - Checked: Azure synthesizer has `self.caching = False` hard-coded, so its text-keyed cache can't replay a piece with the wrong delivery. If caching is ever enabled, the key must include the delivery note.
   - Not yet verified live: whether `en-IN-NeerjaNeural` accepts `style="empathetic"`, and how the values sound.
+- **10 Dec, step 3 (wiring into the call pipeline).**
+  - Flag `ConversationConfig.expressive_delivery` (off by default, live calls only).
+  - In `__do_llm_generation_impl`: one `DeliveryFilter` per reply. Each chunk is fed as `" " + data` (the same join history already used), history accumulates the clean pieces, and `_speak_delivery_pieces` sends each piece to `_handle_llm_output` with `meta_info["delivery"]`; `end_of_llm_stream` rides on the last piece only; the note is popped afterwards so a later goodbye/filler in the turn doesn't inherit the tone.
+  - Tag instructions are added to the system prompt **for this LLM call only** (`with_delivery_instructions`, same pattern as the existing language-lock reminder). Why: only the path that filters tags is ever told about them. Other LLM paths (e.g. the language-switch speculative follow-up, which synthesizes its text directly) never see the instructions, and history stays clean, so they have no reason to write tags.
+  - Text the LLM writes before a tool call is stored with `strip_tags`.
+  - **Finding (interview):** task_manager joins chunks with a space (`" " + data`), so bolna assumes every chunk boundary is a word boundary; its wrappers guarantee that by cutting with `rsplit(" ")`. The filter itself handles splits anywhere (unit tests concatenate with ""), but a provider that split mid-word would already garble words today, independent of this change. The pipeline test therefore mirrors the real wrapper: tokens of every width 1–14 at every offset (105 layouts), re-chunked exactly like `openai_base.py`.
+  - Tests fail without the task_manager change (3 of 5; the other 2 are regression guards: flag off = old behaviour, tone doesn't leak). 369 related existing tests and 1170 model/config tests still pass.
+  - Barge-in through the real `sync_history`: caller cuts in 20 % / 50 % / 90 % through the amount piece → history "…Your" / "…Your EMI of" / "…₹1,24,500 for booking". Never half an amount, never a tag.
+  - Observation: Azure synthesizes each ~40-char piece as its own request (e.g. "…BK7Q92XZ can" then " wait."). This is existing behaviour, but it may make intonation choppy across pieces. Possible later improvement: aggregate to sentence boundaries for HTTP-style synthesizers. Listen for it in the audio.
 - **Known limitation found:** partial-playback estimate assumes every character takes equal time (`char_count = len(text) * proportion`). A number like "₹1,24,500" is 9 chars but ~3 s of speech, so the heard estimate is skewed around numbers. Note or fix if time allows.
 
 ## Open questions

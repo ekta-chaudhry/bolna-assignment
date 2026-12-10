@@ -124,3 +124,31 @@ class DeliveryFilter:
         else:
             pieces.append(Piece(text, delivery))
         self._at_space = text[-1].isspace()
+
+
+def strip_tags(text):
+    """The clean text of a whole reply, for places that store it without speaking it."""
+    return "".join(piece.text for piece in DeliveryFilter().feed(text, final=True))
+
+
+DELIVERY_INSTRUCTIONS = """\
+Voice delivery tags. Your reply is spoken aloud. You may add these tags; they change how you sound and \
+are never spoken or shown:
+- [pause] a short pause. At most one at a time.
+- [empathetic] speak softer and slower from here on. [neutral] return to your normal voice.
+Use them only when the caller shares something hard (lost a job, illness, a death in the family, cannot \
+pay) or when you must give bad news. Then begin with [pause] [empathetic], acknowledge it in one short \
+sentence, add [pause], offer help without pressure, and stop to let them answer. Stay [empathetic] while \
+the conversation is about that hardship. In every other reply write no tags at all. Never write any other \
+tag, and write amounts and IDs as digits, for example ₹1,24,500 or BK7Q92XZ."""
+
+
+def with_delivery_instructions(messages):
+    """The messages for one LLM call, with the tag instructions added to the system prompt.
+
+    Returns a new list: the history passed in is never changed.
+    """
+    if messages and messages[0].get("role") == "system" and isinstance(messages[0].get("content"), str):
+        system = {**messages[0], "content": f"{messages[0]['content']}\n\n{DELIVERY_INSTRUCTIONS}"}
+        return [system, *messages[1:]]
+    return [{"role": "system", "content": DELIVERY_INSTRUCTIONS}, *messages]
