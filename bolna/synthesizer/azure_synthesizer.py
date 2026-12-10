@@ -9,11 +9,57 @@ from azure.cognitiveservices.speech import CancellationErrorCode
 
 from .base_synthesizer import BaseSynthesizer
 from bolna.helpers.logger_config import configure_logger
+from bolna.helpers.spoken_forms import ssml_with_spoken_forms
 from bolna.helpers.utils import create_ws_data_packet
 from bolna.memory.cache.inmemory_scalar_cache import InmemoryScalarCache
 
 logger = configure_logger(__name__)
 load_dotenv()
+
+
+# How each delivery style sounds on Azure. Tuned by ear; the LLM only ever names the style.
+STYLE_RENDERING = {
+    "empathetic": {"style": "empathetic", "rate": "-10%", "pitch": "-3%", "volume": "-10%"},
+}
+MAX_PAUSE_MS = 1000
+
+
+def build_ssml(text, voice, language, speed=None, delivery=None):
+    """SSML for one piece of text, or None to send it as plain text.
+
+    delivery is the note from DeliveryFilter ({"style", "pause_before_ms"}). It is present only when
+    expressive delivery is on; then amounts and IDs also get their spoken forms. Without it the output
+    is exactly what it was before expressive delivery existed.
+    """
+    speed_set = bool(speed) and speed != 1
+    if delivery is None:
+        if not speed_set:
+            return None
+        return (
+            f'<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="{language}">'
+            f'<voice name="{voice}">'
+            f'<prosody rate="{speed}">{sax.escape(text)}</prosody>'
+            f"</voice></speak>"
+        )
+
+    body = ssml_with_spoken_forms(text)
+    rendering = STYLE_RENDERING.get(delivery.get("style"))
+    if rendering:
+        body = (
+            f'<mstts:express-as style="{rendering["style"]}">'
+            f'<prosody rate="{rendering["rate"]}" pitch="{rendering["pitch"]}" volume="{rendering["volume"]}">'
+            f"{body}</prosody></mstts:express-as>"
+        )
+    pause_ms = min(int(delivery.get("pause_before_ms") or 0), MAX_PAUSE_MS)
+    if pause_ms:
+        body = f'<break time="{pause_ms}ms"/>{body}'
+    if speed_set:
+        body = f'<prosody rate="{speed}">{body}</prosody>'
+    return (
+        f'<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" '
+        f'xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="{language}">'
+        f'<voice name="{voice}">{body}</voice></speak>'
+    )
 
 
 class AzureSynthesizer(BaseSynthesizer):
@@ -77,20 +123,8 @@ class AzureSynthesizer(BaseSynthesizer):
     # SSML
     # ------------------------------------------------------------------
 
-    def _build_ssml(self, text):
-        body = sax.escape(text)
-        if not any([self.speed]) or self.speed == 1:
-            return None
-        prosody_attrs = []
-        if self.speed is not None:
-            prosody_attrs.append(f'rate="{self.speed}"')
-        prosody_attr_str = " ".join(prosody_attrs)
-        return (
-            f'<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="{self.language}">'
-            f'<voice name="{self.voice}">'
-            f"<prosody {prosody_attr_str}>{body}</prosody>"
-            f"</voice></speak>"
-        )
+    def _build_ssml(self, text, delivery=None):
+        return build_ssml(text, self.voice, self.language, self.speed, delivery)
 
     # ------------------------------------------------------------------
     # HTTP synthesis (blocking SDK call)
@@ -204,7 +238,7 @@ class AzureSynthesizer(BaseSynthesizer):
                 synthesizer.synthesis_completed.connect(on_completed)
                 synthesizer.synthesis_canceled.connect(on_canceled)
 
-                ssml = self._build_ssml(text)
+                ssml = self._build_ssml(text, meta_info.get("delivery"))
                 start_time = time.perf_counter()
                 try:
                     if ssml:
