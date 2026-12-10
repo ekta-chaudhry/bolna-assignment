@@ -1,6 +1,6 @@
 # Natural-sounding Bolna voice agents — notes
 
-**Run the tests:** `python -m pytest tests/test_expressive_*.py tests/test_web_call_barge_in_history.py` (67 tests, ~3 s).
+**Run the tests** (after `pip install -e '.[dev]'`): `python -m pytest tests/test_expressive_*.py tests/test_web_call_barge_in_history.py` (67 tests, ~3 s).
 **Hear it:** `demo/` has before/after audio for both moments and the interrupted turn, each with a JSON of what the
 LLM wrote, what the voice was sent, what history kept and the transcript; `demo/INTERRUPTED_TURN.md` walks
 through one barge-in. Recorded by `scripts/simulate_call.py`: a web call through bolna's real `TaskManager`

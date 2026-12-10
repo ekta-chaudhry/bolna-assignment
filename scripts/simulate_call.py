@@ -16,6 +16,10 @@ the way AssistantManager.run sets it up.
     python scripts/simulate_call.py interrupt --expressive on  # interrupted turn report
     python scripts/simulate_call.py loan --offline             # no API calls: fake LLM and fake Azure
 
+Live runs read AZURE_SPEECH_KEY, AZURE_SPEECH_REGION and either OPENAI_API_KEY or OPENROUTER_API_KEY
+(gpt-4o-mini through OpenRouter) from .env. Scenarios: loan, amount, interrupt, plus medical, fees and
+card (untuned checks, demo/untuned/).
+
 Writes demo/<scenario>_<before|after>.wav and a .json report: what the LLM wrote, what the voice was
 sent, what history kept and what the transcript shows.
 """
