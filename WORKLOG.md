@@ -91,9 +91,10 @@ Takeaway: our "LLM tags intent, code renders per provider" design matches where 
   - You listened to all six final clips: "all six recordings look good".
 - **Known limitation found:** partial-playback estimate assumes every character takes equal time (`char_count = len(text) * proportion`). A number like "₹1,24,500" is 9 chars but ~3 s of speech, so the heard estimate is skewed around numbers. Note or fix if time allows.
 
-## Open questions
+- **10 Dec, step 7: write-up and repo.** NOTES.md drafted at 861 words; you approved the AI section as written, and I trimmed the rest to one page (622 words). Created a private repo `ekta-chaudhry/bolna-assignment`, pushed `natural-voice` as its default branch, and added a short reviewer guide at the top of Bolna's README (notes, demo, interrupted turn, test command, this log). Pending: reviewers' access to the private repo.
 
-- Keep tone tags in the LLM's own history (Pipecat does, so the model stays consistent) or strip them (simplest reading of "history keeps only what they heard")?
-- Does Azure en-IN already read Indian amounts correctly? Decides how much number normalisation we write.
+## Open questions (all closed)
 
-- Intentional pause before "I'm really sorry" vs the rule "first word no later than today": treat processing delay as forbidden, intentional silence as allowed? Possibly ask Bolna.
+- Keep tone tags in the LLM's own history, or strip them? **Closed by decision 6:** strip them. History equals what was heard, and the prompt keeps the model gentle for the rest of a hardship call.
+- Does Azure en-IN read Indian amounts correctly? **Closed by decision 5:** our code converts amounts to lakh/crore words at render, so Azure's own number reading no longer matters. Azure's handling was never tested directly.
+- Intentional pause vs "first word no later than today"? **Closed in step 5c:** processing delay is forbidden, intended silence is allowed. Words may wait only inside an opening `[pause]`, and the pause shrinks by the time waited, so the first word lands at the same moment. Not raised with Bolna.
