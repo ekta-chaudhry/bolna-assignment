@@ -1,0 +1,71 @@
+{
+  "scenario": "amount",
+  "expressive_delivery": true,
+  "offline": false,
+  "llm": [
+    {
+      "turn": 0,
+      "llm_wrote": "Your total outstanding amount is ₹1,24,500, and your loan reference number is LN7Q92XZ.",
+      "chunks": [
+        "Your total outstanding amount is",
+        "₹1,24,500, and your loan reference",
+        "number is LN7Q92XZ."
+      ]
+    }
+  ],
+  "voice_sent": [
+    {
+      "t": 1796900926.601,
+      "text": "Hello Rohan, this is Priya from Sahaj Finance, calling about your personal loan EMI.",
+      "delivery": null,
+      "ssml": null
+    },
+    {
+      "t": 1796900944.541,
+      "text": " Your total outstanding amount is",
+      "delivery": {
+        "style": null,
+        "pauses": []
+      },
+      "ssml": "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xmlns:mstts=\"https://www.w3.org/2001/mstts\" xml:lang=\"en-IN\"><voice name=\"en-IN-NeerjaNeural\"><mstts:silence type=\"Leading-exact\" value=\"0ms\"/><mstts:silence type=\"Tailing-exact\" value=\"0ms\"/> Your total outstanding amount is</voice></speak>"
+    },
+    {
+      "t": 1796900945.396,
+      "text": " ₹1,24,500, and your loan reference number is LN7Q92XZ.",
+      "delivery": {
+        "style": null,
+        "pauses": []
+      },
+      "ssml": "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xmlns:mstts=\"https://www.w3.org/2001/mstts\" xml:lang=\"en-IN\"><voice name=\"en-IN-NeerjaNeural\"><mstts:silence type=\"Leading-exact\" value=\"0ms\"/><mstts:silence type=\"Tailing-exact\" value=\"200ms\"/> <prosody rate=\"-10%\">one lakh twenty-four thousand five hundred rupees</prosody>, and your loan reference number is <prosody rate=\"-15%\"><say-as interpret-as=\"characters\">LN7</say-as><break time=\"300ms\"/><say-as interpret-as=\"characters\">Q92</say-as><break time=\"300ms\"/><say-as interpret-as=\"characters\">XZ</say-as></prosody>.</voice></speak>"
+    }
+  ],
+  "history_kept": [
+    {
+      "role": "assistant",
+      "content": "Hello Rohan, this is Priya from Sahaj Finance, calling about your personal loan EMI."
+    },
+    {
+      "role": "user",
+      "content": "How much do I owe in total? And what's my loan reference number?"
+    },
+    {
+      "role": "assistant",
+      "content": " Your total outstanding amount is ₹1,24,500, and your loan reference number is LN7Q92XZ."
+    }
+  ],
+  "barge_ins": 1,
+  "transcript": [
+    {
+      "role": "assistant",
+      "content": "Hello Rohan, this is Priya from Sahaj Finance, calling about your personal loan EMI."
+    },
+    {
+      "role": "user",
+      "content": "How much do I owe in total? And what's my loan reference number?"
+    },
+    {
+      "role": "assistant",
+      "content": "Your total outstanding amount is ₹1,24,500, and your loan reference number is LN7Q92XZ."
+    }
+  ]
+}

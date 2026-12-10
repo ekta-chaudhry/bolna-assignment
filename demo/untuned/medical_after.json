@@ -1,0 +1,92 @@
+{
+  "scenario": "medical",
+  "expressive_delivery": true,
+  "offline": false,
+  "llm": [
+    {
+      "turn": 0,
+      "llm_wrote": "[pause] [empathetic] I'm really sorry to hear that, Rohan. [pause] If you're facing difficulty, I can help you with a one-time change of your EMI date. Would that help?",
+      "chunks": [
+        "[pause] [empathetic] I'm really sorry",
+        "to hear that, Rohan. [pause] If you're",
+        "facing difficulty, I can help you with",
+        "a one-time change of your EMI date.",
+        "Would that help?"
+      ]
+    }
+  ],
+  "voice_sent": [
+    {
+      "t": 1796901560.423,
+      "text": "Hello Rohan, this is Priya from Sahaj Finance, calling about your personal loan EMI.",
+      "delivery": null,
+      "ssml": null
+    },
+    {
+      "t": 1796901579.261,
+      "text": " I'm really sorry to hear that, Rohan. ",
+      "delivery": {
+        "style": "empathetic",
+        "pauses": [
+          [
+            1,
+            398
+          ]
+        ]
+      },
+      "ssml": "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xmlns:mstts=\"https://www.w3.org/2001/mstts\" xml:lang=\"en-IN\"><voice name=\"en-IN-NeerjaNeural\"><mstts:silence type=\"Leading-exact\" value=\"0ms\"/><mstts:silence type=\"Tailing-exact\" value=\"200ms\"/><mstts:express-as style=\"empathetic\"><prosody rate=\"-10%\" volume=\"-10%\" pitch=\"-3%\"> <break time=\"398ms\"/>I'm really sorry to hear that, Rohan. </prosody></mstts:express-as></voice></speak>"
+    },
+    {
+      "t": 1796901580.273,
+      "text": "If you're facing difficulty, I can help you with a one-time change of your EMI date. ",
+      "delivery": {
+        "style": "empathetic",
+        "pauses": [
+          [
+            0,
+            400
+          ]
+        ]
+      },
+      "ssml": "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xmlns:mstts=\"https://www.w3.org/2001/mstts\" xml:lang=\"en-IN\"><voice name=\"en-IN-NeerjaNeural\"><mstts:silence type=\"Leading-exact\" value=\"0ms\"/><mstts:silence type=\"Tailing-exact\" value=\"200ms\"/><mstts:express-as style=\"empathetic\"><prosody rate=\"-10%\" volume=\"-10%\" pitch=\"-3%\"><break time=\"400ms\"/>If you're facing difficulty, I can help you with a one-time change of your EMI date. </prosody></mstts:express-as></voice></speak>"
+    },
+    {
+      "t": 1796901581.524,
+      "text": "Would that help?",
+      "delivery": {
+        "style": "empathetic",
+        "pauses": []
+      },
+      "ssml": "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xmlns:mstts=\"https://www.w3.org/2001/mstts\" xml:lang=\"en-IN\"><voice name=\"en-IN-NeerjaNeural\"><mstts:silence type=\"Leading-exact\" value=\"0ms\"/><mstts:silence type=\"Tailing-exact\" value=\"200ms\"/><mstts:express-as style=\"empathetic\"><prosody rate=\"-10%\" volume=\"-10%\" contour=\"(0%,+0%) (75%,+0%) (100%,+20%)\">Would that help?</prosody></mstts:express-as></voice></speak>"
+    }
+  ],
+  "history_kept": [
+    {
+      "role": "assistant",
+      "content": "Hello Rohan, this is Priya from Sahaj Finance, calling about your personal loan EMI."
+    },
+    {
+      "role": "user",
+      "content": "My father is in hospital and I've spent everything on his treatment."
+    },
+    {
+      "role": "assistant",
+      "content": " I'm really sorry to hear that, Rohan. If you're facing difficulty, I can help you with a one-time change of your EMI date. Would that help?"
+    }
+  ],
+  "barge_ins": 1,
+  "transcript": [
+    {
+      "role": "assistant",
+      "content": "Hello Rohan, this is Priya from Sahaj Finance, calling about your personal loan EMI."
+    },
+    {
+      "role": "user",
+      "content": "My father is in hospital and I've spent everything on his treatment."
+    },
+    {
+      "role": "assistant",
+      "content": "I'm really sorry to hear that, Rohan. If you're facing difficulty, I can help you with a one-time change of your EMI date. Would that help?"
+    }
+  ]
+}

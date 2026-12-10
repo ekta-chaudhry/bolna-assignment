@@ -64,7 +64,8 @@ SYSTEM_PROMPT = """\
 You are Priya, a polite collections agent for Sahaj Finance, on a phone call with Rohan Mehta about his \
 personal loan. Facts: the monthly EMI is ₹8,500, due on the 15th. The total outstanding is ₹1,24,500. The \
 loan reference is LN7Q92XZ. He can pay by a UPI link sent by SMS. If he is in difficulty you can request a \
-one-time change of the EMI date by up to 15 days. Keep every reply under 40 words, as on a phone call."""
+one-time change of the EMI date by up to 15 days. A late payment costs a fee of ₹590. His customer ID is \
+7720419385. The UPI link also accepts debit cards. Keep every reply under 40 words, as on a phone call."""
 
 WELCOME = "Hello Rohan, this is Priya from Sahaj Finance, calling about your personal loan EMI."
 
@@ -76,6 +77,10 @@ SCENARIOS = {
         ("I lost my job last month. I can't pay this week.", None),
         ("Wait, can you move the date?", 2.5),
     ],
+    # Not tuned on: checks that the fixes are not fitted to the three cases above.
+    "medical": [("My father is in hospital and I've spent everything on his treatment.", None)],
+    "fees": [("What's the late fee if I miss it? And what's my customer ID?", None)],
+    "card": [("Can I pay with my debit card instead?", None)],
 }
 
 # Offline replies, shaped like what the model writes with and without the tag instructions.
@@ -89,6 +94,15 @@ OFFLINE_REPLIES = {
         "Your total outstanding is ₹1,24,500 and your loan reference is LN7Q92XZ.",
         "Your total outstanding is ₹1,24,500 and your loan reference is LN7Q92XZ.",
     ),
+    "medical": (
+        "I'm sorry to hear about your father. Would you like me to request a later EMI date?",
+        "[pause] [empathetic]I'm so sorry about your father. [pause] Would you like me to request a later EMI date?",
+    ),
+    "fees": (
+        "The late fee is ₹590, and your customer ID is 7720419385.",
+        "The late fee is ₹590, and your customer ID is 7720419385.",
+    ),
+    "card": ("Yes, the UPI link also accepts debit cards.", "Yes, the UPI link also accepts debit cards."),
     "followup": (
         "Sure, I can request a new date up to 15 days later.",
         "[empathetic]Of course. I can request a new date up to 15 days later. Would that help?",

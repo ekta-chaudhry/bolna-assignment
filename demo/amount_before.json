@@ -1,0 +1,64 @@
+{
+  "scenario": "amount",
+  "expressive_delivery": false,
+  "offline": false,
+  "llm": [
+    {
+      "turn": 0,
+      "llm_wrote": "You owe a total of ₹1,24,500, and your loan reference number is LN7Q92XZ.",
+      "chunks": [
+        "You owe a total of ₹1,24,500, and your",
+        "loan reference number is LN7Q92XZ."
+      ]
+    }
+  ],
+  "voice_sent": [
+    {
+      "t": 1796899111.035,
+      "text": "Hello Rohan, this is Priya from Sahaj Finance, calling about your personal loan EMI.",
+      "delivery": null,
+      "ssml": null
+    },
+    {
+      "t": 1796899129.586,
+      "text": "You owe a total of ₹1,24,500, and your",
+      "delivery": null,
+      "ssml": null
+    },
+    {
+      "t": 1796899130.802,
+      "text": "loan reference number is LN7Q92XZ.",
+      "delivery": null,
+      "ssml": null
+    }
+  ],
+  "history_kept": [
+    {
+      "role": "assistant",
+      "content": "Hello Rohan, this is Priya from Sahaj Finance, calling about your personal loan EMI."
+    },
+    {
+      "role": "user",
+      "content": "How much do I owe in total? And what's my loan reference number?"
+    },
+    {
+      "role": "assistant",
+      "content": " You owe a total of ₹1,24,500, and your loan reference number is LN7Q92XZ."
+    }
+  ],
+  "barge_ins": 1,
+  "transcript": [
+    {
+      "role": "assistant",
+      "content": "Hello Rohan, this is Priya from Sahaj Finance, calling about your personal loan EMI."
+    },
+    {
+      "role": "user",
+      "content": "How much do I owe in total? And what's my loan reference number?"
+    },
+    {
+      "role": "assistant",
+      "content": "You owe a total of ₹1,24,500, and your loan reference number is LN7Q92XZ."
+    }
+  ]
+}

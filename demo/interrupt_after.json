@@ -1,0 +1,134 @@
+{
+  "scenario": "interrupt",
+  "expressive_delivery": true,
+  "offline": false,
+  "llm": [
+    {
+      "turn": 0,
+      "llm_wrote": "[pause] [empathetic] I'm really sorry to hear that, Rohan. [pause] Would you like to discuss a possible change in your EMI date?",
+      "chunks": [
+        "[pause] [empathetic] I'm really sorry",
+        "to hear that, Rohan. [pause] Would you",
+        "like to discuss a possible change in",
+        "your EMI date?"
+      ]
+    },
+    {
+      "turn": 1,
+      "llm_wrote": "Yes, I can help with a one-time change of your EMI date by up to 15 days. Would you like to proceed with that?",
+      "chunks": [
+        "Yes, I can help with a one-time change",
+        "of your EMI date by up to 15 days.",
+        "Would you like to proceed with that?"
+      ]
+    }
+  ],
+  "voice_sent": [
+    {
+      "t": 1796901236.132,
+      "text": "Hello Rohan, this is Priya from Sahaj Finance, calling about your personal loan EMI.",
+      "delivery": null,
+      "ssml": null
+    },
+    {
+      "t": 1796901254.198,
+      "text": " I'm really sorry to hear that, Rohan. ",
+      "delivery": {
+        "style": "empathetic",
+        "pauses": [
+          [
+            1,
+            100
+          ]
+        ]
+      },
+      "ssml": "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xmlns:mstts=\"https://www.w3.org/2001/mstts\" xml:lang=\"en-IN\"><voice name=\"en-IN-NeerjaNeural\"><mstts:silence type=\"Leading-exact\" value=\"0ms\"/><mstts:silence type=\"Tailing-exact\" value=\"200ms\"/><mstts:express-as style=\"empathetic\"><prosody rate=\"-10%\" volume=\"-10%\" pitch=\"-3%\"> <break time=\"100ms\"/>I'm really sorry to hear that, Rohan. </prosody></mstts:express-as></voice></speak>"
+    },
+    {
+      "t": 1796901255.079,
+      "text": "Would you like to discuss a possible change in your EMI date?",
+      "delivery": {
+        "style": "empathetic",
+        "pauses": [
+          [
+            0,
+            400
+          ]
+        ]
+      },
+      "ssml": "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xmlns:mstts=\"https://www.w3.org/2001/mstts\" xml:lang=\"en-IN\"><voice name=\"en-IN-NeerjaNeural\"><mstts:silence type=\"Leading-exact\" value=\"0ms\"/><mstts:silence type=\"Tailing-exact\" value=\"200ms\"/><mstts:express-as style=\"empathetic\"><prosody rate=\"-10%\" volume=\"-10%\" contour=\"(0%,+0%) (75%,+0%) (100%,+20%)\"><break time=\"400ms\"/>Would you like to discuss a possible change in your EMI date?</prosody></mstts:express-as></voice></speak>"
+    },
+    {
+      "t": 1796901262.491,
+      "text": " Yes, I can help with a one-time change",
+      "delivery": {
+        "style": null,
+        "pauses": []
+      },
+      "ssml": "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xmlns:mstts=\"https://www.w3.org/2001/mstts\" xml:lang=\"en-IN\"><voice name=\"en-IN-NeerjaNeural\"><mstts:silence type=\"Leading-exact\" value=\"0ms\"/><mstts:silence type=\"Tailing-exact\" value=\"0ms\"/> Yes, I can help with a one-time change</voice></speak>"
+    },
+    {
+      "t": 1796901263.231,
+      "text": " of your EMI date by up to 15 days. ",
+      "delivery": {
+        "style": null,
+        "pauses": []
+      },
+      "ssml": "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xmlns:mstts=\"https://www.w3.org/2001/mstts\" xml:lang=\"en-IN\"><voice name=\"en-IN-NeerjaNeural\"><mstts:silence type=\"Leading-exact\" value=\"0ms\"/><mstts:silence type=\"Tailing-exact\" value=\"200ms\"/> of your EMI date by up to 15 days. </voice></speak>"
+    },
+    {
+      "t": 1796901263.961,
+      "text": "Would you like to proceed with that?",
+      "delivery": {
+        "style": null,
+        "pauses": []
+      },
+      "ssml": "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xmlns:mstts=\"https://www.w3.org/2001/mstts\" xml:lang=\"en-IN\"><voice name=\"en-IN-NeerjaNeural\"><mstts:silence type=\"Leading-exact\" value=\"0ms\"/><mstts:silence type=\"Tailing-exact\" value=\"200ms\"/>Would you like to proceed with that?</voice></speak>"
+    }
+  ],
+  "history_kept": [
+    {
+      "role": "assistant",
+      "content": "Hello Rohan, this is Priya from Sahaj Finance, calling about your personal loan EMI."
+    },
+    {
+      "role": "user",
+      "content": "I lost my job last month. I can't pay this week."
+    },
+    {
+      "role": "assistant",
+      "content": "I'm really sorry to hear that, Rohan."
+    },
+    {
+      "role": "user",
+      "content": "Wait, can you move the date?"
+    },
+    {
+      "role": "assistant",
+      "content": " Yes, I can help with a one-time change of your EMI date by up to 15 days. Would you like to proceed with that?"
+    }
+  ],
+  "barge_ins": 2,
+  "transcript": [
+    {
+      "role": "assistant",
+      "content": "Hello Rohan, this is Priya from Sahaj Finance, calling about your personal loan EMI."
+    },
+    {
+      "role": "user",
+      "content": "I lost my job last month. I can't pay this week."
+    },
+    {
+      "role": "assistant",
+      "content": "I'm really sorry to hear that, Rohan."
+    },
+    {
+      "role": "user",
+      "content": "Wait, can you move the date?"
+    },
+    {
+      "role": "assistant",
+      "content": "Yes, I can help with a one-time change of your EMI date by up to 15 days. Would you like to proceed with that?"
+    }
+  ]
+}

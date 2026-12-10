@@ -1,0 +1,71 @@
+{
+  "scenario": "card",
+  "expressive_delivery": true,
+  "offline": false,
+  "llm": [
+    {
+      "turn": 0,
+      "llm_wrote": "Yes, you can pay using your debit card through the UPI link I can send you via SMS.",
+      "chunks": [
+        "Yes, you can pay using your debit card",
+        "through the UPI link I can send you via",
+        "SMS."
+      ]
+    }
+  ],
+  "voice_sent": [
+    {
+      "t": 1796901690.064,
+      "text": "Hello Rohan, this is Priya from Sahaj Finance, calling about your personal loan EMI.",
+      "delivery": null,
+      "ssml": null
+    },
+    {
+      "t": 1796901705.792,
+      "text": " Yes, you can pay using your debit card",
+      "delivery": {
+        "style": null,
+        "pauses": []
+      },
+      "ssml": "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xmlns:mstts=\"https://www.w3.org/2001/mstts\" xml:lang=\"en-IN\"><voice name=\"en-IN-NeerjaNeural\"><mstts:silence type=\"Leading-exact\" value=\"0ms\"/><mstts:silence type=\"Tailing-exact\" value=\"0ms\"/> Yes, you can pay using your debit card</voice></speak>"
+    },
+    {
+      "t": 1796901706.727,
+      "text": " through the UPI link I can send you via SMS.",
+      "delivery": {
+        "style": null,
+        "pauses": []
+      },
+      "ssml": "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xmlns:mstts=\"https://www.w3.org/2001/mstts\" xml:lang=\"en-IN\"><voice name=\"en-IN-NeerjaNeural\"><mstts:silence type=\"Leading-exact\" value=\"0ms\"/><mstts:silence type=\"Tailing-exact\" value=\"200ms\"/> through the UPI link I can send you via SMS.</voice></speak>"
+    }
+  ],
+  "history_kept": [
+    {
+      "role": "assistant",
+      "content": "Hello Rohan, this is Priya from Sahaj Finance, calling about your personal loan EMI."
+    },
+    {
+      "role": "user",
+      "content": "Can I pay with my debit card instead?"
+    },
+    {
+      "role": "assistant",
+      "content": " Yes, you can pay using your debit card through the UPI link I can send you via SMS."
+    }
+  ],
+  "barge_ins": 1,
+  "transcript": [
+    {
+      "role": "assistant",
+      "content": "Hello Rohan, this is Priya from Sahaj Finance, calling about your personal loan EMI."
+    },
+    {
+      "role": "user",
+      "content": "Can I pay with my debit card instead?"
+    },
+    {
+      "role": "assistant",
+      "content": "Yes, you can pay using your debit card through the UPI link I can send you via SMS."
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "scenario": "loan",
+  "expressive_delivery": false,
+  "offline": false,
+  "llm": [
+    {
+      "turn": 0,
+      "llm_wrote": "I'm sorry to hear that, Rohan. Would you like to request a one-time change of your EMI date by up to 15 days?",
+      "chunks": [
+        "I'm sorry to hear that, Rohan. Would",
+        "you like to request a one-time change",
+        "of your EMI date by up to 15 days?"
+      ]
+    }
+  ],
+  "voice_sent": [
+    {
+      "t": 1796898970.327,
+      "text": "Hello Rohan, this is Priya from Sahaj Finance, calling about your personal loan EMI.",
+      "delivery": null,
+      "ssml": null
+    },
+    {
+      "t": 1796898989.061,
+      "text": "I'm sorry to hear that, Rohan. Would",
+      "delivery": null,
+      "ssml": null
+    },
+    {
+      "t": 1796898990.237,
+      "text": "you like to request a one-time change",
+      "delivery": null,
+      "ssml": null
+    },
+    {
+      "t": 1796898991.197,
+      "text": "of your EMI date by up to 15 days?",
+      "delivery": null,
+      "ssml": null
+    }
+  ],
+  "history_kept": [
+    {
+      "role": "assistant",
+      "content": "Hello Rohan, this is Priya from Sahaj Finance, calling about your personal loan EMI."
+    },
+    {
+      "role": "user",
+      "content": "I lost my job last month. I can't pay this week."
+    },
+    {
+      "role": "assistant",
+      "content": " I'm sorry to hear that, Rohan. Would you like to request a one-time change of your EMI date by up to 15 days?"
+    }
+  ],
+  "barge_ins": 1,
+  "transcript": [
+    {
+      "role": "assistant",
+      "content": "Hello Rohan, this is Priya from Sahaj Finance, calling about your personal loan EMI."
+    },
+    {
+      "role": "user",
+      "content": "I lost my job last month. I can't pay this week."
+    },
+    {
+      "role": "assistant",
+      "content": "I'm sorry to hear that, Rohan. Would you like to request a one-time change of your EMI date by up to 15 days?"
+    }
+  ]
+}

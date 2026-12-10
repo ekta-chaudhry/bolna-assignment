@@ -1,0 +1,114 @@
+{
+  "scenario": "interrupt",
+  "expressive_delivery": false,
+  "offline": false,
+  "llm": [
+    {
+      "turn": 0,
+      "llm_wrote": "I'm sorry to hear that, Rohan. Would you like to request a one-time change of your EMI date by up to 15 days?",
+      "chunks": [
+        "I'm sorry to hear that, Rohan. Would",
+        "you like to request a one-time change",
+        "of your EMI date by up to 15 days?"
+      ]
+    },
+    {
+      "turn": 1,
+      "llm_wrote": "Yes, I can request a one-time change of your EMI date by up to 15 days. Would you like to do that?",
+      "chunks": [
+        "Yes, I can request a one-time change of",
+        "your EMI date by up to 15 days. Would",
+        "you like to do that?"
+      ]
+    }
+  ],
+  "voice_sent": [
+    {
+      "t": 1796899252.096,
+      "text": "Hello Rohan, this is Priya from Sahaj Finance, calling about your personal loan EMI.",
+      "delivery": null,
+      "ssml": null
+    },
+    {
+      "t": 1796899270.223,
+      "text": "I'm sorry to hear that, Rohan. Would",
+      "delivery": null,
+      "ssml": null
+    },
+    {
+      "t": 1796899271.235,
+      "text": "you like to request a one-time change",
+      "delivery": null,
+      "ssml": null
+    },
+    {
+      "t": 1796899271.984,
+      "text": "of your EMI date by up to 15 days?",
+      "delivery": null,
+      "ssml": null
+    },
+    {
+      "t": 1796899279.219,
+      "text": "Yes, I can request a one-time change of",
+      "delivery": null,
+      "ssml": null
+    },
+    {
+      "t": 1796899280.108,
+      "text": "your EMI date by up to 15 days. Would",
+      "delivery": null,
+      "ssml": null
+    },
+    {
+      "t": 1796899281.135,
+      "text": "you like to do that?",
+      "delivery": null,
+      "ssml": null
+    }
+  ],
+  "history_kept": [
+    {
+      "role": "assistant",
+      "content": "Hello Rohan, this is Priya from Sahaj Finance, calling about your personal loan EMI."
+    },
+    {
+      "role": "user",
+      "content": "I lost my job last month. I can't pay this week."
+    },
+    {
+      "role": "assistant",
+      "content": "I'm sorry to hear that, Rohan. Would"
+    },
+    {
+      "role": "user",
+      "content": "Wait, can you move the date?"
+    },
+    {
+      "role": "assistant",
+      "content": " Yes, I can request a one-time change of your EMI date by up to 15 days. Would you like to do that?"
+    }
+  ],
+  "barge_ins": 2,
+  "transcript": [
+    {
+      "role": "assistant",
+      "content": "Hello Rohan, this is Priya from Sahaj Finance, calling about your personal loan EMI."
+    },
+    {
+      "role": "user",
+      "content": "I lost my job last month. I can't pay this week."
+    },
+    {
+      "role": "assistant",
+      "content": "I'm sorry to hear that, Rohan. Would"
+    },
+    {
+      "role": "user",
+      "content": "Wait, can you move the date?"
+    },
+    {
+      "role": "assistant",
+      "content": "Yes, I can request a one-time change of your EMI date by up to 15 days. Would you like to do that?"
+    }
+  ]
+}

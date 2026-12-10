@@ -1,0 +1,70 @@
+{
+  "scenario": "fees",
+  "expressive_delivery": true,
+  "offline": false,
+  "llm": [
+    {
+      "turn": 0,
+      "llm_wrote": "The late fee is ₹590, and your customer ID is 7720419385.",
+      "chunks": [
+        "The late fee is ₹590, and your customer",
+        "ID is 7720419385."
+      ]
+    }
+  ],
+  "voice_sent": [
+    {
+      "t": 1796901626.156,
+      "text": "Hello Rohan, this is Priya from Sahaj Finance, calling about your personal loan EMI.",
+      "delivery": null,
+      "ssml": null
+    },
+    {
+      "t": 1796901644.114,
+      "text": " The late fee is ₹590, and your customer",
+      "delivery": {
+        "style": null,
+        "pauses": []
+      },
+      "ssml": "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xmlns:mstts=\"https://www.w3.org/2001/mstts\" xml:lang=\"en-IN\"><voice name=\"en-IN-NeerjaNeural\"><mstts:silence type=\"Leading-exact\" value=\"0ms\"/><mstts:silence type=\"Tailing-exact\" value=\"0ms\"/> The late fee is <prosody rate=\"-10%\">five hundred ninety rupees</prosody>, and your customer</voice></speak>"
+    },
+    {
+      "t": 1796901645.182,
+      "text": " ID is 7720419385.",
+      "delivery": {
+        "style": null,
+        "pauses": []
+      },
+      "ssml": "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xmlns:mstts=\"https://www.w3.org/2001/mstts\" xml:lang=\"en-IN\"><voice name=\"en-IN-NeerjaNeural\"><mstts:silence type=\"Leading-exact\" value=\"0ms\"/><mstts:silence type=\"Tailing-exact\" value=\"200ms\"/> ID is <prosody rate=\"-15%\"><say-as interpret-as=\"characters\">772</say-as><break time=\"300ms\"/><say-as interpret-as=\"characters\">041</say-as><break time=\"300ms\"/><say-as interpret-as=\"characters\">9385</say-as></prosody>.</voice></speak>"
+    }
+  ],
+  "history_kept": [
+    {
+      "role": "assistant",
+      "content": "Hello Rohan, this is Priya from Sahaj Finance, calling about your personal loan EMI."
+    },
+    {
+      "role": "user",
+      "content": "What's the late fee if I miss it? And what's my customer ID?"
+    },
+    {
+      "role": "assistant",
+      "content": " The late fee is ₹590, and your customer ID is 7720419385."
+    }
+  ],
+  "barge_ins": 1,
+  "transcript": [
+    {
+      "role": "assistant",
+      "content": "Hello Rohan, this is Priya from Sahaj Finance, calling about your personal loan EMI."
+    },
+    {
+      "role": "user",
+      "content": "What's the late fee if I miss it? And what's my customer ID?"
+    },
+    {
+      "role": "assistant",
+      "content": "The late fee is ₹590, and your customer ID is 7720419385."
+    }
+  ]
+}

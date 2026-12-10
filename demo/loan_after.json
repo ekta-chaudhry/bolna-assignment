@@ -1,0 +1,82 @@
+{
+  "scenario": "loan",
+  "expressive_delivery": true,
+  "offline": false,
+  "llm": [
+    {
+      "turn": 0,
+      "llm_wrote": "[pause] [empathetic] I'm really sorry to hear that, Rohan. [pause] Would you like to discuss a possible change in your EMI date?",
+      "chunks": [
+        "[pause] [empathetic] I'm really sorry",
+        "to hear that, Rohan. [pause] Would you",
+        "like to discuss a possible change in",
+        "your EMI date?"
+      ]
+    }
+  ],
+  "voice_sent": [
+    {
+      "t": 1796901173.205,
+      "text": "Hello Rohan, this is Priya from Sahaj Finance, calling about your personal loan EMI.",
+      "delivery": null,
+      "ssml": null
+    },
+    {
+      "t": 1796901190.774,
+      "text": " I'm really sorry to hear that, Rohan. ",
+      "delivery": {
+        "style": "empathetic",
+        "pauses": [
+          [
+            1,
+            399
+          ]
+        ]
+      },
+      "ssml": "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xmlns:mstts=\"https://www.w3.org/2001/mstts\" xml:lang=\"en-IN\"><voice name=\"en-IN-NeerjaNeural\"><mstts:silence type=\"Leading-exact\" value=\"0ms\"/><mstts:silence type=\"Tailing-exact\" value=\"200ms\"/><mstts:express-as style=\"empathetic\"><prosody rate=\"-10%\" volume=\"-10%\" pitch=\"-3%\"> <break time=\"399ms\"/>I'm really sorry to hear that, Rohan. </prosody></mstts:express-as></voice></speak>"
+    },
+    {
+      "t": 1796901192.14,
+      "text": "Would you like to discuss a possible change in your EMI date?",
+      "delivery": {
+        "style": "empathetic",
+        "pauses": [
+          [
+            0,
+            400
+          ]
+        ]
+      },
+      "ssml": "<speak version=\"1.0\" xmlns=\"http://www.w3.org/2001/10/synthesis\" xmlns:mstts=\"https://www.w3.org/2001/mstts\" xml:lang=\"en-IN\"><voice name=\"en-IN-NeerjaNeural\"><mstts:silence type=\"Leading-exact\" value=\"0ms\"/><mstts:silence type=\"Tailing-exact\" value=\"200ms\"/><mstts:express-as style=\"empathetic\"><prosody rate=\"-10%\" volume=\"-10%\" contour=\"(0%,+0%) (75%,+0%) (100%,+20%)\"><break time=\"400ms\"/>Would you like to discuss a possible change in your EMI date?</prosody></mstts:express-as></voice></speak>"
+    }
+  ],
+  "history_kept": [
+    {
+      "role": "assistant",
+      "content": "Hello Rohan, this is Priya from Sahaj Finance, calling about your personal loan EMI."
+    },
+    {
+      "role": "user",
+      "content": "I lost my job last month. I can't pay this week."
+    },
+    {
+      "role": "assistant",
+      "content": " I'm really sorry to hear that, Rohan. Would you like to discuss a possible change in your EMI date?"
+    }
+  ],
+  "barge_ins": 1,
+  "transcript": [
+    {
+      "role": "assistant",
+      "content": "Hello Rohan, this is Priya from Sahaj Finance, calling about your personal loan EMI."
+    },
+    {
+      "role": "user",
+      "content": "I lost my job last month. I can't pay this week."
+    },
+    {
+      "role": "assistant",
+      "content": "I'm really sorry to hear that, Rohan. Would you like to discuss a possible change in your EMI date?"
+    }
+  ]
+}
