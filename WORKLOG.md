@@ -91,7 +91,7 @@ Takeaway: our "LLM tags intent, code renders per provider" design matches where 
   - You listened to all six final clips: "all six recordings look good".
 - **Known limitation found:** partial-playback estimate assumes every character takes equal time (`char_count = len(text) * proportion`). A number like "₹1,24,500" is 9 chars but ~3 s of speech, so the heard estimate is skewed around numbers. Note or fix if time allows. *(Update: not fixed; listed under Not solved in NOTES.)*
 
-- **10 Dec, step 7: write-up and repo.** NOTES.md drafted at 861 words; you approved the AI section as written, and I trimmed the rest to one page (622 words). Created a private repo `ekta-chaudhry/bolna-assignment`, pushed `natural-voice` as its default branch, and added a short reviewer guide at the top of Bolna's README (notes, demo, interrupted turn, test command, this log). Pending: reviewers' access to the private repo.
+- **10 Dec, step 7: write-up and repo.** NOTES.md drafted at 861 words; you approved the AI section as written, and I trimmed the rest to one page (622 words). Created a private repo `ekta-chaudhry/bolna-assignment`, pushed `natural-voice` as its default branch, and added a short reviewer guide at the top of Bolna's README (notes, demo, interrupted turn, test command, this log). Ashby's form has only file upload and a notes box (no field for GitHub usernames), so you chose to make the repo public; the brief allows a branch on a fork, and forks are public. Checked our commits for personal paths, company names and keys first: none.
 
 ## Open questions (all closed)
 
