@@ -147,6 +147,11 @@ class DefaultOutputHandler:
                         "is_final_chunk": meta_info.get("end_of_llm_stream", False)
                         and meta_info.get("end_of_synthesizer_stream", False),
                         "sequence_id": meta_info["sequence_id"],
+                        # sync_history finds the interrupted reply by these; without them a web-call
+                        # barge-in keeps the whole reply in history (telephony.py sets the same three).
+                        "turn_id": meta_info.get("turn_id"),
+                        "response_uid": meta_info.get("response_uid"),
+                        "response_group_uid": meta_info.get("response_group_uid"),
                         "closing_pause_ms": meta_info.get("closing_pause_ms"),
                         "sent_ts": time.time(),
                         # Feeds the completion watchdog's playout estimate, as on telephony.
