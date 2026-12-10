@@ -39,7 +39,7 @@ sys.path.insert(0, str(REPO))
 
 from dotenv import load_dotenv  # noqa: E402
 
-load_dotenv(REPO / ".env")
+load_dotenv(REPO / ".env", override=True)  # the repo's keys win over anything exported in the shell
 # Every streaming agent builds an Azure OpenAI voicemail LLM; it is never called here (voicemail is off).
 os.environ.setdefault("AZURE_OPENAI_BASE_URL", "https://unused.openai.azure.com")
 os.environ.setdefault("AZURE_OPENAI_API_KEY", "unused")
@@ -48,6 +48,7 @@ import azure.cognitiveservices.speech as speechsdk  # noqa: E402
 from starlette.websockets import WebSocketDisconnect  # noqa: E402
 
 import bolna.agent_manager.task_manager as task_manager_module  # noqa: E402
+from bolna.models import Synthesizer  # noqa: E402
 import bolna.synthesizer.azure_synthesizer as azure_module  # noqa: E402
 from bolna.agent_manager.task_manager import TaskManager  # noqa: E402
 from bolna.helpers.delivery import DELIVERY_INSTRUCTIONS  # noqa: E402
@@ -95,6 +96,17 @@ OFFLINE_REPLIES = {
 }
 
 
+def llm_config():
+    """gpt-4o-mini on bolna's OpenAI code path; through OpenRouter when only an OpenRouter key is set."""
+    if not os.getenv("OPENAI_API_KEY") and os.getenv("OPENROUTER_API_KEY"):
+        # The OpenAI SDK reads these when bolna passes no key or endpoint: same client and streaming
+        # wrapper, only the endpoint differs.
+        os.environ["OPENAI_API_KEY"] = os.environ["OPENROUTER_API_KEY"]
+        os.environ["OPENAI_BASE_URL"] = "https://openrouter.ai/api/v1"
+    model = "openai/gpt-4o-mini" if os.getenv("OPENAI_BASE_URL", "").startswith("https://openrouter.ai") else "gpt-4o-mini"
+    return {"provider": "openai", "model": model, "max_tokens": 150, "temperature": 0.3}
+
+
 def agent_config(expressive):
     return {
         "task_type": "conversation",
@@ -106,14 +118,12 @@ def agent_config(expressive):
             "llm_agent": {
                 "agent_type": "simple_llm_agent",
                 "agent_flow_type": "streaming",
-                "llm_config": {"provider": "openai", "model": "gpt-4o-mini", "max_tokens": 150, "temperature": 0.3},
+                "llm_config": llm_config(),
             },
-            "synthesizer": {
-                "provider": "azuretts",
-                "stream": True,
-                "audio_format": "pcm",
-                "provider_config": AGENT_VOICE,
-            },
+            # Through bolna's own model, so every default (buffer_size, caching ...) is what production gets.
+            "synthesizer": Synthesizer(
+                provider="azuretts", stream=True, audio_format="pcm", provider_config=AGENT_VOICE
+            ).model_dump(),
         },
         "task_config": {
             "expressive_delivery": expressive,
