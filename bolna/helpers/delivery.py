@@ -16,11 +16,17 @@ Chunks can split anywhere, so the filter holds back:
 After the first piece, pieces are whole sentences. Each piece becomes one synthesizer request, and
 bolna synthesizes them one after another, so short pieces leave the caller waiting for the next one
 mid-phrase. A [pause] therefore sits inside its piece as a break (Delivery.pauses) instead of starting a
-new piece. The first piece is never held: it goes out at the end of the first LLM chunk with words in
-it, exactly when bolna would send that chunk without this filter.
+new piece. The first piece goes out at the end of the first LLM chunk with words in it, exactly when
+bolna would send that chunk without this filter, with one exception that costs no time: when the reply
+opens with a [pause], the caller hears silence first anyway, so the first words wait for the end of
+their sentence for up to that pause's length, and the pause is shortened by the time waited. The first
+word is heard at the same moment, and the first sentence is one request instead of two halves with a
+seam ("I'm really sorry to" | "hear that."). If the LLM is slower than that, the caller must not wait for
+the next chunk: hold_remaining() says how long the words may still wait, release_held() sends them.
 """
 
 import re
+import time
 from dataclasses import dataclass
 from typing import Optional, Tuple
 
@@ -67,6 +73,12 @@ def _last_sentence_end(text):
     return end
 
 
+def _ends_sentence(text):
+    """True if text ends a sentence: the next chunk starts with a space, so a final "." is complete."""
+    stripped = text.rstrip()
+    return stripped.endswith((".", "!", "?")) and stripped.rsplit(None, 1)[-1].lower() not in ABBREVIATIONS
+
+
 def _split_holdback(text):
     """(text to release now, trailing token to hold until the next chunk)."""
     match = _TRAILING_TOKEN.search(text)
@@ -78,7 +90,10 @@ def _split_holdback(text):
 class DeliveryFilter:
     """One per reply: feed() each chunk as it arrives; pass final=True with the reply's last chunk."""
 
-    def __init__(self):
+    def __init__(self, clock=time.monotonic):
+        self._clock = clock
+        self._held_since = None  # when the opening words started waiting for their sentence end
+        self.sent_text = ""  # every piece's text so far: what history stores
         self._buf = ""  # received but not yet released
         self._style = None  # current mood; lasts until [neutral] or the end of the reply
         self._pending_pause = 0  # a [pause] waiting for the next words
@@ -121,10 +136,34 @@ class DeliveryFilter:
             self._eat_space = self._at_space  # "that. [pause] There's" -> "that. There's"
         if final:
             self._send(len(self._text), pieces)
-        elif not self._sent_any:
-            # The first words go out with the chunk that brought them, never later than without this filter.
-            self._send(len(self._text), pieces)
+        elif not self._sent_any and self._text.strip():
+            # The first words go out with the chunk that brought them, never later than without this filter,
+            # unless an opening pause gives them time to wait for the end of their sentence.
+            if self.hold_remaining() and not _ends_sentence(self._text):
+                if self._held_since is None:
+                    self._held_since = self._clock()
+            else:
+                self._send(len(self._text), pieces)
         return pieces
+
+    def hold_remaining(self):
+        """Seconds the opening words may still wait for their sentence end; None when nothing is waiting."""
+        if self._sent_any or not self._text.strip() or not self._opens_with_pause():
+            return None
+        waited = 0 if self._held_since is None else self._clock() - self._held_since
+        return max(0.0, self._text_pauses[0][1] / 1000 - waited)
+
+    def release_held(self):
+        """The opening words, now: their pause has run out before the sentence ended."""
+        if self._sent_any:
+            return []
+        pieces = []
+        self._send(len(self._text), pieces)
+        return pieces
+
+    def _opens_with_pause(self):
+        leading = len(self._text) - len(self._text.lstrip())
+        return bool(self._text_pauses) and self._text_pauses[0][0] == leading
 
     def _apply_tag(self, name):
         if name == "pause":
@@ -166,9 +205,15 @@ class DeliveryFilter:
         if not end or not self._text[:end].strip():
             return
         text, self._text = self._text[:end], self._text[end:]
-        pauses = tuple((at, ms) for at, ms in self._text_pauses if at < end)
+        if self._held_since is not None and not self._sent_any and self._text_pauses:
+            # The time the opening words waited comes out of the pause before them.
+            waited_ms = int((self._clock() - self._held_since) * 1000)
+            at, ms = self._text_pauses[0]
+            self._text_pauses[0] = (at, max(0, ms - waited_ms))
+        pauses = tuple((at, ms) for at, ms in self._text_pauses if at < end and ms > 0)
         self._text_pauses = [(at - end, ms) for at, ms in self._text_pauses if at >= end]
         pieces.append(Piece(text, Delivery(self._text_style, pauses)))
+        self.sent_text += text
         self._sent_any = True
 
 
@@ -198,3 +243,4 @@ def with_delivery_instructions(messages):
         system = {**messages[0], "content": f"{messages[0]['content']}\n\n{DELIVERY_INSTRUCTIONS}"}
         return [system, *messages[1:]]
     return [{"role": "system", "content": DELIVERY_INSTRUCTIONS}, *messages]
+

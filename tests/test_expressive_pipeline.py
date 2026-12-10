@@ -5,6 +5,7 @@ into chunks at the last space once 40 characters are buffered, with that space d
 what the voice was sent, what history keeps, and what survives a barge-in.
 """
 
+import asyncio
 import time
 from types import SimpleNamespace
 from unittest.mock import MagicMock
@@ -46,18 +47,24 @@ def token_streams(text):
             yield [text[:offset]] + [text[i : i + width] for i in range(offset, len(text), width)]
 
 
-def pipeline(chunks, expressive=True):
-    """A TaskManager that runs only the streaming LLM loop, recording what goes to the voice."""
+def pipeline(chunks, expressive=True, delays=None):
+    """A TaskManager that runs only the streaming LLM loop, recording what goes to the voice.
+
+    delays: seconds the fake LLM waits before each chunk (default none)."""
     seen = {"sent": []}
+    start = time.monotonic()
 
     async def generate(messages, synthesize, meta_info):
         seen["messages"] = messages
         latency = LatencyData(sequence_id=4, first_token_latency_ms=100.0)
         for index, chunk in enumerate(chunks):
+            if delays:
+                await asyncio.sleep(delays[index])
             yield LLMStreamChunk(data=chunk, end_of_stream=index == len(chunks) - 1, latency=latency)
 
     async def handle_llm_output(next_step, text, should_bypass_synth, meta_info, **kwargs):
         seen["sent"].append((text, meta_info.get("delivery"), bool(meta_info.get("end_of_llm_stream"))))
+        seen.setdefault("sent_at", []).append(time.monotonic() - start)
 
     tm = TaskManager.__new__(TaskManager)
     tm.hangup_triggered = False
@@ -79,8 +86,8 @@ def pipeline(chunks, expressive=True):
     return tm, seen
 
 
-async def run(chunks, expressive=True):
-    tm, seen = pipeline(chunks, expressive)
+async def run(chunks, expressive=True, delays=None):
+    tm, seen = pipeline(chunks, expressive, delays)
     history_messages = [{"role": "system", "content": "You are a loan agent."}, {"role": "user", "content": "I lost my job."}]
     meta_info = {"llm_start_time": time.time(), "sequence_id": 4, "turn_id": 6, "_non_fatal_errors": []}
     await TaskManager._TaskManager__do_llm_generation_impl(tm, history_messages, meta_info, "synthesizer")
@@ -114,6 +121,29 @@ async def test_reply_split_across_chunks_reaches_voice_and_history_clean():
 
         ends = [end for _, _, end in seen["sent"]]
         assert ends[-1] and ends.count(True) == 1, tokens
+
+
+async def test_a_stalled_llm_does_not_hold_the_first_words_past_their_pause():
+    # The LLM sends the opening words, then stalls for 1 s: the words go out when their 400 ms pause runs out.
+    chunks = ["[pause] [empathetic]I'm really sorry to", "hear that.", "Take your time."]
+    seen = await run(chunks, delays=[0, 1.0, 0])
+    first_text, first_delivery = spoken(seen)[0]
+    assert first_text.strip() == "I'm really sorry to" and first_delivery["pauses"] == ()  # the wait used the pause
+    assert 0.35 < seen["sent_at"][0] < 0.7, seen["sent_at"]
+    assert seen["history"] == "I'm really sorry to hear that. Take your time."
+
+
+async def test_a_barge_in_while_words_are_held_speaks_nothing_afterwards():
+    chunks = ["[pause] [empathetic]I'm really sorry to", "hear that."]
+    tm, seen = pipeline(chunks, delays=[0, 5.0])
+    meta_info = {"llm_start_time": time.time(), "sequence_id": 4, "turn_id": 6, "_non_fatal_errors": []}
+    history = [{"role": "system", "content": "You are a loan agent."}, {"role": "user", "content": "I lost my job."}]
+    turn = asyncio.create_task(TaskManager._TaskManager__do_llm_generation_impl(tm, history, meta_info, "synthesizer"))
+    await asyncio.sleep(0.1)
+    turn.cancel()  # the caller cuts in while the opening words wait for their sentence
+    await asyncio.gather(turn, return_exceptions=True)
+    await asyncio.sleep(0.6)  # past the pause: the release timer must be gone
+    assert spoken(seen) == []
 
 
 async def test_tone_note_does_not_leak_into_the_rest_of_the_turn():

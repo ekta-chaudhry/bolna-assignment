@@ -105,11 +105,54 @@ def test_abbreviation_before_an_amount_is_not_a_sentence_end():
 def test_first_words_go_out_with_the_chunk_that_brought_them():
     # Without the filter bolna sends each LLM chunk at once, so the first words may not wait for more.
     stream = DeliveryFilter()
-    assert stream.feed("[pause] [empathetic]") == []  # no words yet
-    assert stream.feed(" I'm really sorry") == [Piece("I'm really sorry", Delivery(EMPATHETIC, ((0, PAUSE_MS),)))]
+    assert stream.feed("[empathetic] I'm really sorry") == [Piece("I'm really sorry", Delivery(EMPATHETIC))]
     assert stream.feed(" to hear that,") == []  # later words wait for their sentence to end
     assert stream.feed(" Rohan. Would you") == [Piece(" to hear that, Rohan. ", Delivery(EMPATHETIC))]
     assert stream.feed(" like that?", final=True) == [Piece("Would you like that?", Delivery(EMPATHETIC))]
+
+
+class Clock:
+    def __init__(self):
+        self.now = 0.0
+
+    def __call__(self):
+        return self.now
+
+
+def test_opening_pause_pays_for_waiting_until_the_first_sentence_is_whole():
+    clock = Clock()
+    stream = DeliveryFilter(clock=clock)
+    assert stream.feed("[pause] [empathetic] I'm really sorry to") == []  # the caller hears silence anyway
+    assert stream.hold_remaining() == PAUSE_MS / 1000
+    clock.now = 0.15
+    assert stream.feed(" hear that, Rohan.") == [
+        # 150 ms were spent waiting, so the pause before the words is 150 ms shorter.
+        Piece("I'm really sorry to hear that, Rohan.", Delivery(EMPATHETIC, ((0, PAUSE_MS - 150),)))
+    ]
+    assert stream.hold_remaining() is None
+
+
+def test_first_word_is_heard_at_the_same_moment_however_long_the_words_waited():
+    for waited in (0.0, 0.1, 0.25, 0.39):
+        clock = Clock()
+        stream = DeliveryFilter(clock=clock)
+        stream.feed("[pause] I'm really sorry to")
+        clock.now = waited
+        (piece,) = stream.feed(" hear that.")
+        pause_ms = dict(piece.delivery.pauses).get(0, 0)
+        assert round(waited * 1000 + pause_ms) == PAUSE_MS, waited  # sent later by exactly the pause it lost
+
+
+def test_held_words_go_out_when_their_pause_runs_out():
+    clock = Clock()
+    stream = DeliveryFilter(clock=clock)
+    stream.feed("[pause] [empathetic] I'm really sorry to")
+    clock.now = 0.5  # the LLM stalled longer than the pause
+    assert stream.hold_remaining() == 0
+    assert stream.release_held() == [Piece("I'm really sorry to", Delivery(EMPATHETIC))]  # no pause left
+    assert stream.hold_remaining() is None and stream.release_held() == []
+    assert stream.feed(" hear that.", final=True) == [Piece(" hear that.", Delivery(EMPATHETIC))]
+    assert stream.sent_text == "I'm really sorry to hear that."
 
 
 def test_later_pieces_wait_for_the_sentence_end():

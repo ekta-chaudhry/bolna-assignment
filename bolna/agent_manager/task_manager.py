@@ -4695,6 +4695,24 @@ class TaskManager(BaseManager):
 
         self.execute_function_call_task = None
 
+    def _schedule_held_release(self, delivery_filter, next_step, should_bypass_synth, meta_info, timer):
+        """Make sure opening words held by the filter go out when their pause runs out, even if the LLM stalls.
+
+        Returns the timer task (the one passed in if it is still running)."""
+        if timer is not None and not timer.done():
+            return timer
+        remaining = delivery_filter.hold_remaining()
+        if remaining is None:
+            return None
+
+        async def release_when_due():
+            await asyncio.sleep(remaining)
+            if delivery_filter.hold_remaining() is not None:
+                pieces = delivery_filter.release_held()
+                await self._speak_delivery_pieces(next_step, pieces, should_bypass_synth, meta_info)
+
+        return asyncio.create_task(release_when_due())
+
     async def _speak_delivery_pieces(self, next_step, pieces, should_bypass_synth, meta_info):
         """Send each clean piece to the voice with its delivery note.
 
@@ -4955,6 +4973,7 @@ class TaskManager(BaseManager):
 
         # Only this call is told about tone tags, so only this loop can receive them, and it removes them.
         delivery_filter = None
+        held_release = None  # timer that sends held opening words if the LLM stalls past their pause
         if getattr(self, "expressive_delivery", False) and synthesize and self.stream:
             delivery_filter = DeliveryFilter()
             llm_messages = with_delivery_instructions(llm_messages)
@@ -5257,7 +5276,7 @@ class TaskManager(BaseManager):
                 else:
                     # History gets the clean text; the pieces keep the delivery notes for the voice.
                     pieces = delivery_filter.feed(" " + data, final=bool(end_of_llm_stream))
-                    llm_response += "".join(piece.text for piece in pieces)
+                    llm_response = delivery_filter.sent_text  # includes words a stall timer already sent
 
                 logger.info(f"Got a response from LLM {llm_response}")
                 if end_of_llm_stream:
@@ -5299,10 +5318,16 @@ class TaskManager(BaseManager):
                         await self._handle_llm_output(next_step, text_chunk, should_bypass_synth, meta_info)
                     else:
                         await self._speak_delivery_pieces(next_step, pieces, should_bypass_synth, meta_info)
+                        held_release = self._schedule_held_release(
+                            delivery_filter, next_step, should_bypass_synth, meta_info, held_release
+                        )
         except BolnaComponentError:
             raise
         except Exception as e:
             raise LLMError(str(e), provider=self.llm_config.get("provider"), model=self.llm_config.get("model")) from e
+        finally:
+            if held_release is not None:
+                held_release.cancel()  # a barge-in or error ends the turn: nothing held may speak after it
 
         filler_message = compute_function_pre_call_message(
             meta_info.get("detected_language") or self.language, function_tool, function_tool_message
