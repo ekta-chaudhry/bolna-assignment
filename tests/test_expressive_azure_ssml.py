@@ -56,3 +56,20 @@ def test_speed_still_applies_around_an_expressive_piece():
     ssml = build_ssml("Sorry.", VOICE, LANG, speed=1.1, delivery={"style": "empathetic", "pauses": ()})
     _parse(ssml)
     assert ssml.count('<prosody rate="1.1">') == 1
+
+
+def test_expressive_pieces_drop_azures_padding_mid_sentence_and_keep_a_breath_after_a_sentence():
+    # Azure adds ~0.2 s before and ~0.9 s after each request; at every piece boundary that was dead air.
+    mid = build_ssml("I'm really sorry to", VOICE, LANG, delivery={"style": "empathetic", "pauses": ((0, 400),)})
+    end = build_ssml(" hear that, Rohan. ", VOICE, LANG, delivery={"style": "empathetic", "pauses": ()})
+    for ssml in (mid, end):
+        _parse(ssml)
+        assert '<voice name="en-IN-NeerjaNeural"><mstts:silence type="Leading-exact" value="0ms"/>' in ssml
+    assert '<mstts:silence type="Tailing-exact" value="0ms"/>' in mid
+    assert '<mstts:silence type="Tailing-exact" value="200ms"/>' in end
+    assert '<break time="400ms"/>' in mid  # an intended pause is still there
+
+
+def test_without_a_delivery_note_azure_keeps_its_own_padding():
+    assert build_ssml("Hello.", VOICE, LANG) is None
+    assert "mstts:silence" not in build_ssml("Hello.", VOICE, LANG, speed=1.2)

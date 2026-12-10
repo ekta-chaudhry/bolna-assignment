@@ -22,6 +22,11 @@ STYLE_RENDERING = {
     "empathetic": {"style": "empathetic", "rate": "-10%", "pitch": "-3%", "volume": "-10%"},
 }
 MAX_PAUSE_MS = 1000
+# Azure pads every request with ~0.2 s of silence before and ~0.9 s after the speech. bolna sends one
+# request per piece, so each piece boundary became ~1 s of dead air, even mid-sentence. Expressive
+# pieces set the padding themselves: none before (a [pause] is an explicit break) and after, none
+# mid-sentence and a short breath after a sentence.
+SENTENCE_GAP_MS = 200
 
 
 def build_ssml(text, voice, language, speed=None, delivery=None):
@@ -57,10 +62,15 @@ def build_ssml(text, voice, language, speed=None, delivery=None):
         )
     if speed_set:
         body = f'<prosody rate="{speed}">{body}</prosody>'
+    tail_ms = SENTENCE_GAP_MS if text.rstrip().endswith((".", "?", "!")) else 0
+    padding = (
+        '<mstts:silence type="Leading-exact" value="0ms"/>'
+        f'<mstts:silence type="Tailing-exact" value="{tail_ms}ms"/>'
+    )
     return (
         f'<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis" '
         f'xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="{language}">'
-        f'<voice name="{voice}">{body}</voice></speak>'
+        f'<voice name="{voice}">{padding}{body}</voice></speak>'
     )
 
 
