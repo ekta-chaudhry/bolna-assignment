@@ -1,3 +1,13 @@
+> **Take-home: natural-sounding Bolna voice agents** (branch `natural-voice`)
+>
+> - **What and why:** [NOTES.md](NOTES.md), one page.
+> - **Listen:** [`demo/`](demo/) has before/after audio for both moments (`loan_*`, `amount_*`) and an interrupted turn (`interrupt_*`). Each clip has a JSON of what the LLM wrote, what the voice was sent, what history kept and the transcript. [`demo/untuned/`](demo/untuned/) holds three cases the fix was never tuned on.
+> - **Interrupted turn, as text:** [demo/INTERRUPTED_TURN.md](demo/INTERRUPTED_TURN.md)
+> - **Tests:** `python -m pytest tests/test_expressive_*.py tests/test_web_call_barge_in_history.py`
+> - **Decision log:** [WORKLOG.md](WORKLOG.md)
+>
+> Everything below is Bolna's original README.
+
 <h1 align="center">
 </h1>
 <p align="center">
