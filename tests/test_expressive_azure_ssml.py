@@ -25,7 +25,7 @@ def test_no_note_with_speed_is_byte_identical_to_before():
 def test_empathetic_piece_gets_style_pause_and_softer_slower_prosody():
     ssml = build_ssml("I'm really sorry to hear that.", VOICE, LANG, delivery={"style": "empathetic", "pauses": ((0, 400),)})
     _parse(ssml)
-    assert '<mstts:express-as style="empathetic"><prosody rate="-10%" pitch="-3%" volume="-10%">' in ssml
+    assert '<mstts:express-as style="empathetic"><prosody rate="-10%" volume="-10%" pitch="-3%">' in ssml
     assert '<break time="400ms"/>I\'m really sorry to hear that.</prosody>' in ssml
 
 
@@ -73,3 +73,31 @@ def test_expressive_pieces_drop_azures_padding_mid_sentence_and_keep_a_breath_af
 def test_without_a_delivery_note_azure_keeps_its_own_padding():
     assert build_ssml("Hello.", VOICE, LANG) is None
     assert "mstts:silence" not in build_ssml("Hello.", VOICE, LANG, speed=1.2)
+
+
+def test_empathetic_yes_no_question_rises_at_the_end_instead_of_falling():
+    ssml = build_ssml(
+        "I'm sorry to hear that. Would you like to move your EMI date?", VOICE, LANG, delivery={"style": "empathetic", "pauses": ()}
+    )
+    _parse(ssml)
+    # The statement keeps the softer, lower pitch; the question loses it and rises over its last quarter.
+    assert '<prosody rate="-10%" volume="-10%" pitch="-3%">I\'m sorry to hear that. </prosody>' in ssml
+    assert (
+        '<prosody rate="-10%" volume="-10%" contour="(0%,+0%) (75%,+0%) (100%,+20%)">'
+        "Would you like to move your EMI date?</prosody>"
+    ) in ssml
+
+
+def test_question_rise_keeps_pauses_and_spoken_amounts():
+    text = " Would you like to pay ₹8,500 now?"
+    ssml = build_ssml(text, VOICE, LANG, delivery={"style": "empathetic", "pauses": ((1, 250),)})
+    _parse(ssml)
+    assert 'contour="(0%,+0%) (75%,+0%) (100%,+20%)"><break time="250ms"/>Would you like to pay' in ssml
+    assert "eight thousand five hundred rupees" in ssml and "pitch=" not in ssml
+
+
+def test_wh_questions_and_neutral_questions_keep_their_natural_tone():
+    for text, style in (("What date suits you?", "empathetic"), ("Would you like to pay by UPI?", None)):
+        ssml = build_ssml(text, VOICE, LANG, delivery={"style": style, "pauses": ()})
+        _parse(ssml)
+        assert "contour" not in ssml, text

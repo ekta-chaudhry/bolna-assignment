@@ -1,5 +1,6 @@
 import os
 import asyncio
+import re
 import time
 import xml.sax.saxutils as sax
 
@@ -27,6 +28,36 @@ MAX_PAUSE_MS = 1000
 # pieces set the padding themselves: none before (a [pause] is an explicit break) and after, none
 # mid-sentence and a short breath after a sentence.
 SENTENCE_GAP_MS = 200
+# The empathetic style lowers pitch, which made yes/no questions fall like statements ("Would you like
+# to change the date." instead of "...date?"). Such a question gets a rise over its last quarter
+# instead; +20 % was picked by ear from four variants. Questions with "what", "how", ... fall anyway.
+QUESTION_RISE = "(0%,+0%) (75%,+0%) (100%,+20%)"
+YES_NO_STARTS = {
+    "am", "are", "can", "could", "did", "do", "does", "has", "have", "is", "may", "shall", "should",
+    "was", "were", "will", "would",
+}
+_SENTENCE_START = re.compile(r"(?<=[.!?])\s+")
+
+
+def _with_spoken_forms(text, pauses, start, end):
+    """SSML for text[start:end] with its pauses as breaks. A pause sits between words, never inside an
+    amount or ID, so each stretch between pauses renders on its own."""
+    out, last = "", start
+    for offset, ms in pauses:
+        if start <= offset < end:
+            out += ssml_with_spoken_forms(text[last:offset]) + f'<break time="{min(int(ms), MAX_PAUSE_MS)}ms"/>'
+            last = offset
+    return out + ssml_with_spoken_forms(text[last:end])
+
+
+def _yes_no_question_start(text):
+    """Where the final sentence starts if it is a yes/no question ("Would you ...?"), else len(text)."""
+    if not text.rstrip().endswith("?"):
+        return len(text)
+    starts = [m.end() for m in _SENTENCE_START.finditer(text.rstrip())]
+    start = starts[-1] if starts else len(text) - len(text.lstrip())
+    first_word = text[start:].split(None, 1)[0].strip("\"'").lower() if text[start:].strip() else ""
+    return start if first_word in YES_NO_STARTS else len(text)
 
 
 def build_ssml(text, voice, language, speed=None, delivery=None):
@@ -47,19 +78,21 @@ def build_ssml(text, voice, language, speed=None, delivery=None):
             f"</voice></speak>"
         )
 
-    # A pause sits between words, never inside an amount or ID, so each segment renders on its own.
-    body, last = "", 0
-    for offset, ms in sorted(delivery.get("pauses") or ()):
-        body += ssml_with_spoken_forms(text[last:offset]) + f'<break time="{min(int(ms), MAX_PAUSE_MS)}ms"/>'
-        last = offset
-    body += ssml_with_spoken_forms(text[last:])
+    pauses = sorted(delivery.get("pauses") or ())
     rendering = STYLE_RENDERING.get(delivery.get("style"))
     if rendering:
-        body = (
-            f'<mstts:express-as style="{rendering["style"]}">'
-            f'<prosody rate="{rendering["rate"]}" pitch="{rendering["pitch"]}" volume="{rendering["volume"]}">'
-            f"{body}</prosody></mstts:express-as>"
-        )
+        question = _yes_no_question_start(text)
+        statement_part = _with_spoken_forms(text, pauses, 0, question)
+        question_part = _with_spoken_forms(text, pauses, question, len(text))
+        tone = f'rate="{rendering["rate"]}" volume="{rendering["volume"]}"'
+        body = f'<mstts:express-as style="{rendering["style"]}">'
+        if text[:question].strip():
+            body += f'<prosody {tone} pitch="{rendering["pitch"]}">{statement_part}</prosody>'
+        if text[question:].strip():
+            body += f'<prosody {tone} contour="{QUESTION_RISE}">{question_part}</prosody>'
+        body += "</mstts:express-as>"
+    else:
+        body = _with_spoken_forms(text, pauses, 0, len(text))
     if speed_set:
         body = f'<prosody rate="{speed}">{body}</prosody>'
     tail_ms = SENTENCE_GAP_MS if text.rstrip().endswith((".", "?", "!")) else 0
