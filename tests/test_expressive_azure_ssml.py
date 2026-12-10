@@ -23,14 +23,23 @@ def test_no_note_with_speed_is_byte_identical_to_before():
 
 
 def test_empathetic_piece_gets_style_pause_and_softer_slower_prosody():
-    ssml = build_ssml("I'm really sorry to hear that.", VOICE, LANG, delivery={"style": "empathetic", "pause_before_ms": 400})
+    ssml = build_ssml("I'm really sorry to hear that.", VOICE, LANG, delivery={"style": "empathetic", "pauses": ((0, 400),)})
     _parse(ssml)
-    assert '<break time="400ms"/><mstts:express-as style="empathetic">' in ssml
-    assert '<prosody rate="-10%" pitch="-3%" volume="-10%">I\'m really sorry to hear that.</prosody>' in ssml
+    assert '<mstts:express-as style="empathetic"><prosody rate="-10%" pitch="-3%" volume="-10%">' in ssml
+    assert '<break time="400ms"/>I\'m really sorry to hear that.</prosody>' in ssml
+
+
+def test_pause_inside_a_piece_is_a_break_at_that_spot_in_one_request():
+    text = "Sorry to hear that. There's no pressure, your ₹8,500 can wait."
+    ssml = build_ssml(text, VOICE, LANG, delivery={"style": "empathetic", "pauses": ((0, 400), (20, 400))})
+    _parse(ssml)
+    assert ssml.count('<break time="400ms"/>') == 2
+    assert "Sorry to hear that. <break time=\"400ms\"/>There's no pressure" in ssml
+    assert "eight thousand five hundred rupees" in ssml
 
 
 def test_plain_note_still_speaks_amounts_and_ids():
-    ssml = build_ssml("Your EMI of ₹1,24,500 for BK7Q92XZ.", VOICE, LANG, delivery={"style": None, "pause_before_ms": 0})
+    ssml = build_ssml("Your EMI of ₹1,24,500 for BK7Q92XZ.", VOICE, LANG, delivery={"style": None, "pauses": ()})
     _parse(ssml)
     assert "one lakh twenty-four thousand five hundred rupees" in ssml
     assert '<say-as interpret-as="characters">BK7</say-as>' in ssml
@@ -38,12 +47,12 @@ def test_plain_note_still_speaks_amounts_and_ids():
 
 
 def test_pause_is_capped_and_unknown_style_ignored():
-    ssml = build_ssml("Okay.", VOICE, LANG, delivery={"style": "whispering", "pause_before_ms": 5000})
+    ssml = build_ssml("Okay.", VOICE, LANG, delivery={"style": "whispering", "pauses": ((0, 5000),)})
     _parse(ssml)
     assert '<break time="1000ms"/>' in ssml and "express-as" not in ssml
 
 
 def test_speed_still_applies_around_an_expressive_piece():
-    ssml = build_ssml("Sorry.", VOICE, LANG, speed=1.1, delivery={"style": "empathetic", "pause_before_ms": 0})
+    ssml = build_ssml("Sorry.", VOICE, LANG, speed=1.1, delivery={"style": "empathetic", "pauses": ()})
     _parse(ssml)
     assert ssml.count('<prosody rate="1.1">') == 1

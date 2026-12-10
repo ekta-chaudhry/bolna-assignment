@@ -8,28 +8,37 @@ DeliveryFilter removes them as the reply streams in and returns Pieces: clean te
 Delivery note. Only the synthesizer reads the note. History, marks and transcripts see only the
 clean text, so nothing about tone is ever spoken or written down.
 
-Chunks can split anywhere, so the filter holds back two things and releases everything else at once
-(the first word is never delayed):
+Chunks can split anywhere, so the filter holds back:
 - an unfinished tag ("[empa") until its "]" arrives;
 - a trailing token that may be part of an amount or ID ("₹1,2", "BK7Q", "Rs") until it is complete,
   so the synthesizer always gets a whole number in one piece.
+
+After the first piece, pieces are whole sentences. Each piece becomes one synthesizer request, and
+bolna synthesizes them one after another, so short pieces leave the caller waiting for the next one
+mid-phrase. A [pause] therefore sits inside its piece as a break (Delivery.pauses) instead of starting a
+new piece. The first piece is never held: it goes out at the end of the first LLM chunk with words in
+it, exactly when bolna would send that chunk without this filter.
 """
 
 import re
 from dataclasses import dataclass
-from typing import Optional
+from typing import Optional, Tuple
 
 PAUSE_MS = 400
 MAX_TAG_LEN = 24  # "[" + name + "]"; longer bracketed text is not one of our tags
 STYLE_TAGS = {"empathetic": "empathetic", "neutral": None}
 CURRENCY_WORDS = {"₹", "rs", "rs.", "inr"}
+MAX_PIECE_CHARS = 200  # a sentence longer than this is sent in parts
+ABBREVIATIONS = {"mr.", "mrs.", "ms.", "dr.", "no.", "st.", "rs."}
 _TRAILING_TOKEN = re.compile(r"\S+$")
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
+_CLAUSE_END = re.compile(r"(?<=[,;:])\s+")  # "₹1,24,500," has no space inside the number
 
 
 @dataclass(frozen=True)
 class Delivery:
     style: Optional[str] = None  # e.g. "empathetic"; None is the voice's normal style
-    pause_before_ms: int = 0  # silence before this piece
+    pauses: Tuple[Tuple[int, int], ...] = ()  # (character offset in the piece's text, milliseconds)
 
 
 @dataclass(frozen=True)
@@ -46,6 +55,16 @@ def _may_continue(token):
         return True
     letters = [ch for ch in token if ch.isalpha()]
     return bool(letters) and all(ch.isupper() for ch in letters)  # "BK7Q", "UPI"
+
+
+def _last_sentence_end(text):
+    """Index just after the last sentence end in text (its trailing space included), or 0."""
+    end = 0
+    for match in _SENTENCE_END.finditer(text):
+        word = text[: match.start()].rsplit(None, 1)[-1].lower()
+        if word not in ABBREVIATIONS:  # "Rs. 500" and "Dr. Rao" are not sentence ends
+            end = match.end()
+    return end
 
 
 def _split_holdback(text):
@@ -65,6 +84,10 @@ class DeliveryFilter:
         self._pending_pause = 0  # a [pause] waiting for the next words
         self._at_space = True  # last released character was a space (or nothing released yet)
         self._eat_space = False  # a removed tag takes one following space with it
+        self._text = ""  # released but not yet sent: the sentence being built
+        self._text_style = None
+        self._text_pauses = []
+        self._sent_any = False
 
     def feed(self, chunk, final=False):
         """Clean pieces ready to speak. final=True releases everything held, in the same pieces."""
@@ -96,6 +119,11 @@ class DeliveryFilter:
             self._apply_tag(self._buf[1:end].strip().lower())
             self._buf = self._buf[end + 1 :]
             self._eat_space = self._at_space  # "that. [pause] There's" -> "that. There's"
+        if final:
+            self._send(len(self._text), pieces)
+        elif not self._sent_any:
+            # The first words go out with the chunk that brought them, never later than without this filter.
+            self._send(len(self._text), pieces)
         return pieces
 
     def _apply_tag(self, name):
@@ -113,17 +141,35 @@ class DeliveryFilter:
         if not text:
             return
 
-        pause = 0
-        if text.strip():  # a pause waits for real words, not a stray space
-            pause, self._pending_pause = self._pending_pause, 0
-        delivery = Delivery(self._style, pause)
-
-        previous = pieces[-1] if pieces else None
-        if previous and pause == 0 and previous.delivery.style == self._style:
-            pieces[-1] = Piece(previous.text + text, previous.delivery)
-        else:
-            pieces.append(Piece(text, delivery))
+        if self._text.strip() and self._text_style != self._style:
+            self._send(len(self._text), pieces)  # a new tone starts a new request
+        if not self._text.strip():
+            self._text_style = self._style  # only whitespace so far: it takes the new tone
+        if text.strip() and self._pending_pause:  # a pause waits for real words, not a stray space
+            offset = len(self._text) + len(text) - len(text.lstrip())
+            self._text_pauses.append((offset, self._pending_pause))
+            self._pending_pause = 0
+        self._text += text
         self._at_space = text[-1].isspace()
+
+        end = _last_sentence_end(self._text)
+        if end:
+            self._send(end, pieces)
+        if len(self._text) >= MAX_PIECE_CHARS:
+            # Too long to wait: cut at the last clause break, else the last space (never inside a word).
+            clause = [m.end() for m in _CLAUSE_END.finditer(self._text)]
+            space = len(self._text) - len(self._text.split(" ")[-1])
+            self._send(clause[-1] if clause else space, pieces)
+
+    def _send(self, end, pieces):
+        """Send the first `end` characters of the sentence being built as one piece."""
+        if not end or not self._text[:end].strip():
+            return
+        text, self._text = self._text[:end], self._text[end:]
+        pauses = tuple((at, ms) for at, ms in self._text_pauses if at < end)
+        self._text_pauses = [(at - end, ms) for at, ms in self._text_pauses if at >= end]
+        pieces.append(Piece(text, Delivery(self._text_style, pauses)))
+        self._sent_any = True
 
 
 def strip_tags(text):

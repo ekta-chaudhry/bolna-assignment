@@ -27,7 +27,7 @@ MAX_PAUSE_MS = 1000
 def build_ssml(text, voice, language, speed=None, delivery=None):
     """SSML for one piece of text, or None to send it as plain text.
 
-    delivery is the note from DeliveryFilter ({"style", "pause_before_ms"}). It is present only when
+    delivery is the note from DeliveryFilter ({"style", "pauses"}; pauses are (offset, ms) pairs). It is present only when
     expressive delivery is on; then amounts and IDs also get their spoken forms. Without it the output
     is exactly what it was before expressive delivery existed.
     """
@@ -42,7 +42,12 @@ def build_ssml(text, voice, language, speed=None, delivery=None):
             f"</voice></speak>"
         )
 
-    body = ssml_with_spoken_forms(text)
+    # A pause sits between words, never inside an amount or ID, so each segment renders on its own.
+    body, last = "", 0
+    for offset, ms in sorted(delivery.get("pauses") or ()):
+        body += ssml_with_spoken_forms(text[last:offset]) + f'<break time="{min(int(ms), MAX_PAUSE_MS)}ms"/>'
+        last = offset
+    body += ssml_with_spoken_forms(text[last:])
     rendering = STYLE_RENDERING.get(delivery.get("style"))
     if rendering:
         body = (
@@ -50,9 +55,6 @@ def build_ssml(text, voice, language, speed=None, delivery=None):
             f'<prosody rate="{rendering["rate"]}" pitch="{rendering["pitch"]}" volume="{rendering["volume"]}">'
             f"{body}</prosody></mstts:express-as>"
         )
-    pause_ms = min(int(delivery.get("pause_before_ms") or 0), MAX_PAUSE_MS)
-    if pause_ms:
-        body = f'<break time="{pause_ms}ms"/>{body}'
     if speed_set:
         body = f'<prosody rate="{speed}">{body}</prosody>'
     return (

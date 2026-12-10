@@ -3,6 +3,8 @@
 Chunks can split anywhere, so every test that matters is run over every possible split.
 """
 
+import re
+
 from bolna.helpers.delivery import PAUSE_MS, Delivery, DeliveryFilter, Piece
 
 EMPATHETIC = "empathetic"
@@ -11,11 +13,16 @@ LOAN_REPLY = (
     "[pause] [empathetic]I'm really sorry to hear that. [pause] There's no pressure to sort it out today."
     "[neutral] Your EMI of ₹1,24,500 for booking BK7Q92XZ can wait."
 )
+CLEAN = (
+    "I'm really sorry to hear that. There's no pressure to sort it out today."
+    " Your EMI of ₹1,24,500 for booking BK7Q92XZ can wait."
+)
 
+# One request per sentence; each [pause] is a break inside its sentence, at the start here.
 LOAN_PIECES = [
-    Piece("I'm really sorry to hear that. ", Delivery(EMPATHETIC, PAUSE_MS)),
-    Piece("There's no pressure to sort it out today.", Delivery(EMPATHETIC, PAUSE_MS)),
-    Piece(" Your EMI of ₹1,24,500 for booking BK7Q92XZ can wait.", Delivery(None, 0)),
+    Piece("I'm really sorry to hear that. ", Delivery(EMPATHETIC, ((0, PAUSE_MS),))),
+    Piece("There's no pressure to sort it out today.", Delivery(EMPATHETIC, ((0, PAUSE_MS),))),
+    Piece(" Your EMI of ₹1,24,500 for booking BK7Q92XZ can wait.", Delivery(None)),
 ]
 
 
@@ -27,15 +34,14 @@ def _run(*chunks):
     return pieces + stream.feed(chunks[-1], final=True)
 
 
-def _merged(pieces):
-    """Join neighbours that sound the same, so results from different splits compare equal."""
-    merged = []
+def _how_it_sounds(pieces):
+    """(clean text, absolute pause positions, tone of every character): what the caller hears."""
+    text, pauses, tones = "", [], []
     for piece in pieces:
-        if merged and piece.delivery == Delivery(merged[-1].delivery.style, 0):
-            merged[-1] = Piece(merged[-1].text + piece.text, merged[-1].delivery)
-        else:
-            merged.append(piece)
-    return merged
+        pauses += [(len(text) + at, ms) for at, ms in piece.delivery.pauses]
+        tones += [piece.delivery.style] * len(piece.text)
+        text += piece.text
+    return text, pauses, tones
 
 
 def _all_splits(text):
@@ -45,18 +51,32 @@ def _all_splits(text):
             yield text[:i], text[i:j], text[j:]
 
 
-def test_plain_reply_passes_through_unchanged():
+def test_plain_reply_is_one_piece_per_sentence():
     reply = "Your EMI of 8,500 rupees is due on the 15th. Would you like to pay by UPI?"
-    assert _run(reply) == [Piece(reply, Delivery())]
+    assert _run(reply) == [
+        Piece("Your EMI of 8,500 rupees is due on the 15th. ", Delivery()),
+        Piece("Would you like to pay by UPI?", Delivery()),
+    ]
 
 
-def test_loan_reply_becomes_clean_text_with_delivery_notes():
+def test_loan_reply_becomes_clean_sentences_with_delivery_notes():
     assert _run(LOAN_REPLY) == LOAN_PIECES
 
 
-def test_every_split_gives_the_same_speech_and_delivery():
+def test_every_split_sounds_the_same():
+    expected = _how_it_sounds(LOAN_PIECES)
+    assert expected[0] == CLEAN
     for chunks in _all_splits(LOAN_REPLY):
-        assert _merged(_run(*chunks)) == LOAN_PIECES, chunks
+        assert _how_it_sounds(_run(*chunks)) == expected, chunks
+
+
+def test_after_the_first_piece_no_piece_is_cut_inside_a_word():
+    # The first piece goes out with its chunk (see below), so only a provider that splits mid-word could
+    # split its last word, and bolna's " " + chunk join would garble that word today anyway.
+    for chunks in _all_splits(LOAN_REPLY):
+        pieces = _run(*chunks)
+        for left, right in zip(pieces[1:], pieces[2:]):
+            assert left.text[-1] in " .!?,;:" or right.text[0] == " ", (chunks, left.text, right.text)
 
 
 def test_no_tag_fragment_ever_reaches_the_text():
@@ -78,15 +98,42 @@ def test_currency_word_stays_with_its_amount():
     assert any("Rs 8,500" in text for text in texts)
 
 
-def test_ordinary_words_are_released_at_once():
+def test_abbreviation_before_an_amount_is_not_a_sentence_end():
+    assert _run("Your EMI is Rs. 8,500 today.") == [Piece("Your EMI is Rs. 8,500 today.", Delivery())]
+
+
+def test_first_words_go_out_with_the_chunk_that_brought_them():
+    # Without the filter bolna sends each LLM chunk at once, so the first words may not wait for more.
     stream = DeliveryFilter()
-    assert stream.feed("I'm really sorry to hear that") == [Piece("I'm really sorry to hear that", Delivery())]
+    assert stream.feed("[pause] [empathetic]") == []  # no words yet
+    assert stream.feed(" I'm really sorry") == [Piece("I'm really sorry", Delivery(EMPATHETIC, ((0, PAUSE_MS),)))]
+    assert stream.feed(" to hear that,") == []  # later words wait for their sentence to end
+    assert stream.feed(" Rohan. Would you") == [Piece(" to hear that, Rohan. ", Delivery(EMPATHETIC))]
+    assert stream.feed(" like that?", final=True) == [Piece("Would you like that?", Delivery(EMPATHETIC))]
+
+
+def test_later_pieces_wait_for_the_sentence_end():
+    stream = DeliveryFilter()
+    assert stream.feed("Your total outstanding amount is") == [Piece("Your total outstanding amount is", Delivery())]
+    assert stream.feed(" ₹1,24,500, and your loan reference") == []
+    assert stream.feed(" number is LN7Q92XZ.", final=True) == [
+        Piece(" ₹1,24,500, and your loan reference number is LN7Q92XZ.", Delivery())
+    ]
+
+
+def test_very_long_sentence_is_cut_at_a_clause_break():
+    pieces = _run("Okay. ", "Rohan, we have " + "several options " * 12, "and one more thing.")
+    assert pieces[1].text == "Rohan, " and "".join(p.text for p in pieces).endswith("one more thing.")
+
+
+def test_pause_inside_a_sentence_stays_in_the_same_piece():
+    assert _run("Okay, [pause] let me check.") == [Piece("Okay, let me check.", Delivery(None, ((6, PAUSE_MS),)))]
 
 
 def test_unfinished_tag_is_held_until_it_completes():
     stream = DeliveryFilter()
     assert stream.feed("Okay. [empa") == [Piece("Okay. ", Delivery())]
-    assert stream.feed("thetic]Sorry.") == [Piece("Sorry.", Delivery(EMPATHETIC, 0))]
+    assert stream.feed("thetic]Sorry.", final=True) == [Piece("Sorry.", Delivery(EMPATHETIC))]
 
 
 def test_unknown_and_cut_off_tags_are_dropped_not_spoken():
@@ -95,7 +142,7 @@ def test_unknown_and_cut_off_tags_are_dropped_not_spoken():
 
 
 def test_back_to_back_pauses_do_not_add_up():
-    assert _run("[pause][pause] [pause] Hello.") == [Piece("Hello.", Delivery(None, PAUSE_MS))]
+    assert _run("[pause][pause] [pause] Hello.") == [Piece("Hello.", Delivery(None, ((0, PAUSE_MS),)))]
 
 
 def test_pause_at_the_end_of_a_reply_is_dropped():
@@ -103,11 +150,11 @@ def test_pause_at_the_end_of_a_reply_is_dropped():
 
 
 def test_long_bracketed_text_is_not_treated_as_a_tag():
-    assert _run("See [this part of the agreement for details] please.") == [
-        Piece("See this part of the agreement for details] please.", Delivery())
-    ]
+    text = "".join(piece.text for piece in _run("See [this part of the agreement for details] please."))
+    assert text == "See this part of the agreement for details] please."
 
 
 def test_removing_a_tag_between_words_keeps_one_space():
-    assert _merged(_run("Okay.[neutral] Next.")) == [Piece("Okay. Next.", Delivery())]
-    assert _merged(_run("Okay. [neutral] Next.")) == [Piece("Okay. Next.", Delivery())]
+    assert "".join(p.text for p in _run("Okay.[neutral] Next.")) == "Okay. Next."
+    assert "".join(p.text for p in _run("Okay. [neutral] Next.")) == "Okay. Next."
+    assert not any(re.search(r"\s{2}", p.text) for p in _run("Okay. [neutral] Next."))

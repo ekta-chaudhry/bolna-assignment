@@ -106,8 +106,9 @@ async def test_reply_split_across_chunks_reaches_voice_and_history_clean():
         assert any("₹1,24,500" in text for text, _ in pieces), tokens
         assert any("BK7Q92XZ" in text for text, _ in pieces), tokens
 
-        sorry = next(delivery for text, delivery in pieces if "sorry" in text)
-        assert sorry == {"style": "empathetic", "pause_before_ms": 400}, tokens
+        sorry_text, sorry = next((text, delivery) for text, delivery in pieces if "sorry" in text)
+        assert sorry["style"] == "empathetic", tokens
+        assert (sorry_text.index("I'm"), 400) in sorry["pauses"], tokens  # the pause comes before the words
         emi = next(delivery for text, delivery in pieces if "EMI" in text)
         assert emi["style"] is None, tokens
 
